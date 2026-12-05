@@ -1,83 +1,125 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
-import { Colors } from '../assets/colors';
-import { PuzzlePiece } from './PuzzlePiece';
-import { gridSizeFromPieces, type PuzzlePiece as TPiece } from '../utils/puzzle';
+import { useRef, useState, type ComponentType, type KeyboardEvent, type PointerEvent } from 'react';
+import { isPlaced } from '../lib/puzzle';
+
+const ART_ID = 'puzzle-art';
 
 type Props = {
-  pieces: TPiece[];
-  pieceSize: number;
-  renderScene: (width: number, height: number) => React.ReactNode;
-  selectedId: string | null;
-  onPiecePress: (pieceId: string) => void;
+  cols: number;
+  rows: number;
+  slots: number[];
+  selected: number | null;
+  solved: boolean;
+  onTap: (piece: number) => void;
+  onSwap: (piece: number, cell: number) => void;
 };
 
-export function PuzzleBoard({ pieces, pieceSize, renderScene, selectedId, onPiecePress }: Props) {
-  const { rows, cols } = useMemo(() => gridSizeFromPieces(pieces), [pieces]);
+type Gesture = { piece: number; sx: number; sy: number; offX: number; offY: number; moved: boolean };
 
-  // Peça que está em cada casa
-  const byPosition = useMemo(() => {
-    const map = new Map<string, TPiece>();
-    pieces.forEach((p) => map.set(`${p.currentPosition.row},${p.currentPosition.col}`, p));
-    return map;
-  }, [pieces]);
+/**
+ * Tabuleiro. A ilustração precisa estar definida em um <g id="puzzle-art">
+ * (ver <PuzzleArt/>). Cada peça é um recorte (viewBox) da mesma ilustração
+ * vetorial, então nunca fica pixelada. Toque em duas peças ou arraste para trocar.
+ */
+export function PuzzleBoard({ cols, rows, slots, selected, solved, onTap, onSwap }: Props) {
+  const boardRef = useRef<HTMLDivElement>(null);
+  const gesture = useRef<Gesture | null>(null);
+  const [drag, setDrag] = useState<{ piece: number; left: number; top: number } | null>(null);
 
-  const boardWidth = cols * pieceSize;
-  const boardHeight = rows * pieceSize;
+  const cw = 800 / cols;
+  const ch = 600 / rows;
+
+  const down = (e: PointerEvent<HTMLDivElement>, piece: number) => {
+    if (solved || isPlaced(slots, piece) || !boardRef.current) return;
+    const board = boardRef.current.getBoundingClientRect();
+    const el = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    gesture.current = { piece, sx: e.clientX, sy: e.clientY, offX: el.left - board.left, offY: el.top - board.top, moved: false };
+  };
+
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    if (!g) return;
+    const dx = e.clientX - g.sx;
+    const dy = e.clientY - g.sy;
+    if (!g.moved && Math.hypot(dx, dy) < 10) return;
+    g.moved = true;
+    setDrag({ piece: g.piece, left: g.offX + dx, top: g.offY + dy });
+  };
+
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    gesture.current = null;
+    setDrag(null);
+    if (!g || !boardRef.current) return;
+    if (!g.moved) {
+      onTap(g.piece);
+      return;
+    }
+    const board = boardRef.current.getBoundingClientRect();
+    const col = Math.min(cols - 1, Math.max(0, Math.floor(((e.clientX - board.left) / board.width) * cols)));
+    const row = Math.min(rows - 1, Math.max(0, Math.floor(((e.clientY - board.top) / board.height) * rows)));
+    onSwap(g.piece, row * cols + col);
+  };
+
+  const cancel = () => {
+    gesture.current = null;
+    setDrag(null);
+  };
+
+  const key = (e: KeyboardEvent<HTMLDivElement>, piece: number) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!solved && !isPlaced(slots, piece)) onTap(piece);
+    }
+  };
 
   return (
-    <View style={styles.frame}>
-      {Array.from({ length: rows }).map((_, row) => (
-        <View key={`row-${row}`} style={styles.row}>
-          {Array.from({ length: cols }).map((_, col) => {
-            const piece = byPosition.get(`${row},${col}`);
-            const isCorrect =
-              !!piece &&
-              piece.currentPosition.row === piece.correctPosition.row &&
-              piece.currentPosition.col === piece.correctPosition.col;
-
-            return (
-              <TouchableOpacity
-                key={`cell-${row}-${col}`}
-                activeOpacity={0.85}
-                disabled={!piece}
-                onPress={() => piece && onPiecePress(piece.id)}
-                style={{ width: pieceSize, height: pieceSize }}
-              >
-                {piece && (
-                  <PuzzlePiece
-                    piece={piece}
-                    pieceSize={pieceSize}
-                    boardWidth={boardWidth}
-                    boardHeight={boardHeight}
-                    renderScene={renderScene}
-                    selected={piece.id === selectedId}
-                    isCorrect={isCorrect}
-                  />
-                )}
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      ))}
-    </View>
+    <div ref={boardRef} className={`board${solved ? ' solved' : ''}`} role="group" aria-label="Quebra-cabeça">
+      {slots.map((cell, piece) => {
+        const placed = isPlaced(slots, piece);
+        const dragging = drag?.piece === piece;
+        const style = {
+          width: `${100 / cols}%`,
+          height: `${100 / rows}%`,
+          left: dragging ? `${drag.left}px` : `${(cell % cols) * (100 / cols)}%`,
+          top: dragging ? `${drag.top}px` : `${Math.floor(cell / cols) * (100 / rows)}%`,
+        };
+        const px = piece % cols;
+        const py = Math.floor(piece / cols);
+        return (
+          <div
+            key={piece}
+            className={`piece${placed ? ' placed' : ''}${selected === piece ? ' selected' : ''}${dragging ? ' dragging' : ''}`}
+            style={style}
+            role="button"
+            tabIndex={placed || solved ? -1 : 0}
+            aria-label={`Peça ${piece + 1}${placed ? ', no lugar certo' : ''}`}
+            aria-pressed={selected === piece}
+            onPointerDown={(e) => down(e, piece)}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={cancel}
+            onKeyDown={(e) => key(e, piece)}
+          >
+            <svg className="face" viewBox={`${px * cw} ${py * ch} ${cw} ${ch}`} preserveAspectRatio="none" aria-hidden="true">
+              <use href={`#${ART_ID}`} />
+            </svg>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
-const styles = StyleSheet.create({
-  frame: {
-    backgroundColor: Colors.surface,
-    borderRadius: 18,
-    borderWidth: 4,
-    borderColor: Colors.accent,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  row: {
-    flexDirection: 'row',
-  },
-});
+/** Define a ilustração uma única vez; todas as peças a reutilizam via <use>. */
+export function PuzzleArt({ Scene }: { Scene: ComponentType }) {
+  return (
+    <svg className="art-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <g id={ART_ID}>
+          <Scene />
+        </g>
+      </defs>
+    </svg>
+  );
+}

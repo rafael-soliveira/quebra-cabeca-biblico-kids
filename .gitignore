@@ -1,19 +1,10 @@
-# Expo / React Native
-.expo/
 node_modules/
 dist/
-*.log
-ios/build/
-android/build/
-android/app/build/
+.wrangler/
+.dev.vars
 .env
-.env.local
-
-# IDE
+.env.*
+*.log
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# macOS
 .DS_Store

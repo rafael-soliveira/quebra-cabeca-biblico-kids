@@ -1,0 +1,13 @@
+{
+  "name": "Quebra-Cabeça Bíblico Kids",
+  "short_name": "Quebra-Cabeça",
+  "description": "Quebra-cabeças com histórias da Bíblia para crianças.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF7F0",
+  "theme_color": "#FFF7F0",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

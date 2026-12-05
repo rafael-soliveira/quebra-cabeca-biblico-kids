@@ -1,119 +1,73 @@
 # 📖 Quebra-Cabeça Bíblico Kids
 
-Aplicativo infantil de quebra-cabeça com personagens da Bíblia, desenvolvido em **React Native + Expo**, voltado para crianças de **4 anos**.
+Webapp responsivo de quebra-cabeças com histórias da Bíblia, para crianças a partir de **4 anos**.
+Funciona no celular (em pé ou deitado), no tablet e no computador, direto no navegador.
 
----
+- **17 histórias** com ilustrações vetoriais (SVG) desenhadas para o jogo: nítidas em qualquer tela, sem pixelização
+- **6, 9 ou 12 peças** (mínimo de 6): Fácil, Médio e Difícil
+- **Toque em duas peças** ou **arraste** para trocar de lugar; peças certas "grudam" e ficam verdes
+- Segure o modelo para espiar a imagem; tela de parabéns com confete, som e vibração
+- Progresso salvo no próprio aparelho (`localStorage`), sem conta, sem anúncios e sem coleta de dados
+- Área dos pais protegida por uma pergunta de adulto (sons, vibração, apagar progresso)
+- Sons sintetizados com WebAudio: nenhum arquivo de áudio para baixar, funciona offline depois de carregado
+- Instalável como app (manifest PWA)
 
-## 📱 Como usar no seu celular (passo a passo)
+## Rodando localmente
 
-### 1. Instale o Expo Go
-No seu celular (Android ou iPhone), instale o app **Expo Go**:
-- **Android:** Google Play Store → buscar "Expo Go"
-- **iPhone:** App Store → buscar "Expo Go"
-
-### 2. Instale as dependências (primeira vez apenas)
-Abra o terminal na pasta do projeto e rode:
-
-```powershell
-cd C:\Users\Avell A72\Documents\jogos_react_native
+```bash
 npm install
+npm run dev        # http://localhost:5173
 ```
 
-### 3. Inicie o aplicativo
-Escolha uma das opções abaixo:
+Outros comandos:
 
-**Opção A – Duplo clique:**
-- Dê duplo clique no arquivo `start.bat` (Windows) ou `start.ps1` (PowerShell)
-
-**Opção B – Terminal:**
-```powershell
-npm start
+```bash
+npm run typecheck  # checagem de tipos
+npm run build      # gera ./dist
+npm run preview    # serve o build de produção
 ```
 
-### 4. Escaneie o QR code
-No terminal vai aparecer um **QR code**. Abra o Expo Go no celular e escaneie esse código. O aplicativo vai carregar automaticamente no seu celular.
-
-> **Dica:** Celular e computador precisam estar na **mesma rede Wi-Fi**.
-
----
-
-## 🧩 Funcionalidades
-
-| Funcionalidade | Descrição |
-|---|---|
-| 🏠 Tela Inicial | Botões grandes e coloridos para jogar ou acessar área dos pais |
-| 📚 Seleção de História | Escolha entre 5 personagens bíblicos (Noé, Davi, Jonas, Jesus, Moisés) |
-| 🧩 Quebra-Cabeça | Arrastre as peças para o lugar correto. Níveis: 4, 6 ou 9 peças |
-| 🎉 Tela de Vitória | Confete, sons de celebração e liberação da próxima história |
-| 🔒 Área dos Pais | PIN de acesso para configurações (som, vibração) |
-| 🔇 Controle de Som | Ligue/desligue música e efeitos sonoros |
-
----
-
-## 👶 Personagens incluídos
-
-| Personagem | Referência | Peças | Dificuldade |
-|---|---|---:|---|
-| Noé e a Arca | Gênesis 6-9 | 4 | Fácil |
-| Davi e Golias | 1 Samuel 17 | 6 | Médio |
-| Jonas e o Peixe | Jonas 1-4 | 6 | Médio |
-| Jesus abençoa as crianças | Marcos 10:13-16 | 9 | Desafiador |
-| Moisés e a Sarça | Êxodo 3 | 9 | Desafiador |
-
----
-
-## 🎨 Design para crianças de 4 anos
-
-- Peças grandes (≥80 dp) e fáceis de tocar com dedo pequeno
-- Feedback visual imediato (peça "gruda" quando encaixa)
-- Cores suaves e de alto contraste
-- Sem texto obrigatório (ícones e emojis)
-- Sem timer estressante
-- Sem compras no app ou anúncios
-- Área dos pais protegida por PIN
-
----
-
-## 🛠️ Tecnologias
-
-- [Expo](https://expo.dev) (SDK 49)
-- [React Native](https://reactnative.dev) 0.73
-- [TypeScript](https://www.typescriptlang.org)
-- [React Navigation](https://reactnavigation.org)
-- [React Native Gesture Handler](https://kmagiera.github.io/react-native-gesture-handler)
-- [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated)
-- [expo-av] (áudio) e [expo-haptics] (vibração)
-
----
-
-## 📁 Estrutura do projeto
+## Estrutura
 
 ```
 src/
-  assets/        # Cores, personagens e sons
-  components/    # PuzzlePiece, PuzzleBoard, LevelButton, Confetti, ParentalGate
-  context/       # GameContext (estado global: som, níveis, peças)
-  screens/       # Home, LevelSelect, Game, Victory, Parents
-  navigation/    # RootNavigator (navegação entre telas)
-  utils/         # Lógica do quebra-cabeça (criar, embaralhar, verificar vitória)
+  scenes/       # ilustrações SVG: kit.tsx (pessoas, animais, plantas…) + uma cena por história
+  lib/          # puzzle (lógica), stories (lista), sound (WebAudio), storage, router (hash), app (contexto)
+  components/   # PuzzleBoard (arrastar/tocar), SceneArt, LevelPicker, Confetti, Icons
+  screens/      # Home, Stories, Game, Parents
+  styles/app.css
 ```
 
----
+### Como as peças funcionam
 
-## ⚠️ Assets placeholders
+Cada história é um componente SVG 800×600. O tabuleiro define a ilustração **uma única vez** (`<g id="puzzle-art">`)
+e cada peça é um recorte (`viewBox`) dessa mesma arte via `<use>`. Por isso as peças ficam nítidas em qualquer
+resolução e a quantidade de peças é só um parâmetro de grade (`src/lib/puzzle.ts`).
 
-Os arquivos em `assets/` e `src/assets/sounds/` são **placeholders** (arquivos de texto). Para ter ícones e sons de verdade, substitua por:
+### Adicionando uma história
 
-- `assets/icon.png` — ícone do app (1024×1024)
-- `assets/splash.png` — tela de carregamento (1200×1200)
-- `assets/adaptive-icon.png` — ícone adaptável Android (1024×1024)
-- `assets/favicon.png` — favicon web (48×48)
-- `src/assets/sounds/*.mp3` — sons de clique, encaixe, vitória e erro
+1. Crie a cena em `src/scenes/` usando as peças de `kit.tsx` (viewBox 800×600; use ids de gradiente únicos).
+2. Registre-a em `src/lib/stories.ts`.
 
-O aplicativo funciona normalmente mesmo com os placeholders (sem som e com ícone padrão do Expo).
+## Publicação
 
----
+### Cloudflare (Workers Static Assets)
 
-## 📄 Licença
+`wrangler.jsonc` já aponta para `./dist`.
+
+```bash
+npx wrangler login      # uma vez
+npm run deploy          # build + publicação
+```
+
+Deploy automático a cada push na `main`: o workflow `.github/workflows/deploy.yml` publica usando os secrets
+`CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` do repositório. Alternativa sem secrets: no painel da Cloudflare,
+**Workers & Pages → Create → Import a repository**, com build `npm run build` e deploy `npx wrangler deploy`.
+
+## Histórico
+
+A versão original em React Native/Expo está preservada no primeiro commit do repositório.
+
+## Licença
 
 Livre para uso educacional e infantil.
