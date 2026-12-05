@@ -1,0 +1,19 @@
+# Expo / React Native
+.expo/
+node_modules/
+dist/
+*.log
+ios/build/
+android/build/
+android/app/build/
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# macOS
+.DS_Store
