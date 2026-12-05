@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Confetti } from '../components/Confetti';
-import { BackIcon, EyeIcon, HomeIcon, RestartIcon } from '../components/Icons';
+import { BackIcon, HomeIcon, RestartIcon } from '../components/Icons';
 import { PuzzleArt, PuzzleBoard } from '../components/PuzzleBoard';
 import { SceneArt } from '../components/SceneArt';
 import { useApp } from '../lib/app';
@@ -25,7 +25,6 @@ function Round({ id, pieces }: { id: string; pieces: PieceCount }) {
 
   const [slots, setSlots] = useState(() => shuffledSlots(level.pieces));
   const [selected, setSelected] = useState<number | null>(null);
-  const [showModel, setShowModel] = useState(false);
   const [victory, setVictory] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
 
@@ -123,25 +122,12 @@ function Round({ id, pieces }: { id: string; pieces: PieceCount }) {
         </div>
 
         <aside className="game-side">
-          <button
-            type="button"
-            className={`model${showModel ? ' open' : ''}`}
-            aria-pressed={showModel}
-            aria-label="Ver o modelo da imagem"
-            onPointerDown={() => setShowModel(true)}
-            onPointerUp={() => setShowModel(false)}
-            onPointerLeave={() => setShowModel(false)}
-            onPointerCancel={() => setShowModel(false)}
-            onContextMenu={(e) => e.preventDefault()}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setShowModel(true)}
-            onKeyUp={() => setShowModel(false)}
-            onBlur={() => setShowModel(false)}
-          >
-            <SceneArt Scene={story.Scene} />
-            <span className="model-hint">
-              <EyeIcon /> Segure para ver
-            </span>
-          </button>
+          <figure className="model">
+            <div className="model-img">
+              <SceneArt Scene={story.Scene} title={`Modelo: ${story.name}`} />
+            </div>
+            <figcaption>Modelo</figcaption>
+          </figure>
           <div className="progress">
             <strong>
               {placed} de {level.pieces}
