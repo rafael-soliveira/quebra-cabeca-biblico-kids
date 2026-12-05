@@ -60,9 +60,9 @@ npx wrangler login      # uma vez
 npm run deploy          # build + publicação
 ```
 
-Deploy automático a cada push na `main`: o workflow `.github/workflows/deploy.yml` publica usando os secrets
-`CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` do repositório. Alternativa sem secrets: no painel da Cloudflare,
-**Workers & Pages → Create → Import a repository**, com build `npm run build` e deploy `npx wrangler deploy`.
+Online em: https://quebra-cabeca-biblico-kids.mnmrafa.workers.dev
+
+Para deploy automático a cada push na `main`: no painel da Cloudflare, **Workers & Pages → Create → Import a repository**, escolha este repositório, com build `npm run build` e deploy `npx wrangler deploy`.
 
 ## Histórico
 
